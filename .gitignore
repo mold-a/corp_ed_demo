@@ -1,0 +1,21 @@
+# Секреты — НИКОГДА не коммитить (ключи Yandex)
+.env
+
+# Состояние демо (создаётся в рантайме)
+data/state.json
+
+# Туннель
+cf.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Локальные настройки Claude Code
+.claude/

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор адаптации стажёра — pre-MVP</title>
+<style>
+  :root{
+    --ink:#16201c; --muted:#5d6b64; --line:#dde4e0; --bg:#f6f8f6;
+    --paper:#ffffff; --accent:#1f6f54; --accent-soft:#e7f1ec;
+    --warn:#9a5b00; --warn-soft:#fdf2e0; --danger:#a23a2e;
+    --radius:14px; --maxw:880px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5}
+  header{padding:22px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+  header .wrap{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{font-weight:700;font-size:17px;letter-spacing:-.2px}
+  .logo span{color:var(--accent)}
+  .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);
+    padding:3px 9px;border-radius:999px}
+  .steps{margin-left:auto;display:flex;gap:6px;font-size:12px}
+  .steps b{padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--muted);font-weight:600;cursor:pointer}
+  .steps b.on{background:var(--accent);color:#fff}
+  main{max-width:var(--maxw);margin:0 auto;padding:26px 20px 80px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:-.4px}
+  h2{font-size:16px;margin:0 0 14px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;font:inherit;background:var(--paper);color:var(--ink);resize:vertical}
+  textarea{min-height:64px}
+  .btn{appearance:none;border:none;background:var(--accent);color:#fff;font:inherit;
+    font-weight:600;padding:11px 18px;border-radius:10px;cursor:pointer;margin-top:18px}
+  .btn:hover{filter:brightness(1.06)}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+  .btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .hidden{display:none}
+  /* program phases */
+  .phase{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+  .phase>summary{cursor:pointer;padding:14px 16px;font-weight:600;background:var(--accent-soft);
+    list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .phase>summary::-webkit-details-marker{display:none}
+  .phase .body{padding:6px 18px 14px}
+  .blk{margin:12px 0}
+  .blk h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--accent)}
+  .blk ul{margin:0;padding-left:18px}
+  .blk li{margin:3px 0;font-size:14px}
+  .edit-area{width:100%;min-height:320px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;line-height:1.6}
+  /* intern tasks */
+  .task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+  .task:last-child{border-bottom:none}
+  .task input{width:18px;height:18px;margin-top:2px;flex:none}
+  .task.done span{text-decoration:line-through;color:var(--muted)}
+  /* progress bar */
+  .progress-wrap{margin:0 0 18px}
+  .progress-bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .3s}
+  .progress-label{font-size:12px;color:var(--muted);margin-top:5px}
+  /* faq */
+  .chat{display:flex;flex-direction:column;gap:12px;margin:10px 0}
+  .msg{padding:12px 14px;border-radius:12px;max-width:90%;font-size:14px}
+  .msg.q{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:3px}
+  .msg.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:3px}
+  .msg.a.refused{background:var(--warn-soft);border-color:#f0dcb5}
+  .src{margin-top:8px;font-size:12px;color:var(--muted)}
+  .src b{display:inline-block;background:var(--paper);border:1px solid var(--line);
+    border-radius:999px;padding:2px 8px;margin:2px 4px 0 0;font-weight:600}
+  .score{font-size:11px;color:var(--muted);margin-top:4px}
+  .ask-row{display:flex;gap:8px}
+  .ask-row input{flex:1}
+  .ask-row .btn{margin-top:0}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{font-size:12px;border:1px solid var(--line);background:var(--paper);border-radius:999px;
+    padding:5px 10px;cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;
+    border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .banner{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);
+    border:1px solid #f0dcb5;color:var(--warn);margin-bottom:16px}
+  /* gaps log */
+  .gap-item{padding:12px 0;border-bottom:1px solid var(--line)}
+  .gap-item:last-child{border-bottom:none}
+  .gap-q{display:block;font-size:14px;margin-bottom:3px}
+  .gap-meta{font-size:11px;color:var(--muted)}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;
+    border-radius:999px;background:var(--danger);color:#fff;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="logo">Адапт<span>·</span>конструктор</div>
+    <div class="tag">pre-MVP · маркетинг</div>
+    <div class="steps">
+      <b id="s1" class="on" onclick="goto('brief')">1 · Бриф</b>
+      <b id="s2" onclick="goto('review')">2 · Review</b>
+      <b id="s3" onclick="goto('intern')">3 · Стажёр</b>
+      <b id="s4" onclick="openGaps()">4 · Пробелы<span id="gapsBadge" class="badge hidden">0</span></b>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ЭКРАН 1: БРИФ РУКОВОДИТЕЛЯ -->
+  <section id="screen-brief">
+    <div class="card">
+      <h1>Бриф руководителя</h1>
+      <p class="sub">Заполните за пару минут. Из брифа и безопасных материалов отдела
+        соберётся черновик программы адаптации на 30/60/90 дней. Вы утвердите его до того,
+        как стажёр что-то увидит.</p>
+
+      <label>Роль стажёра</label>
+      <input id="role" value="Стажёр отдела маркетинга">
+
+      <label>Уровень</label>
+      <select id="level">
+        <option>Junior / без опыта</option>
+        <option>Студент последних курсов</option>
+        <option>Есть смежный опыт</option>
+      </select>
+
+      <label>Цели стажировки — что должен освоить</label>
+      <textarea id="goals">Научиться вести контент-процесс, читать метрики кампаний, готовить черновики постов и отчёты по шаблонам отдела.</textarea>
+
+      <label>Инструменты и материалы отдела</label>
+      <textarea id="tools">Notion (брифы, контент-план), Slack, Яндекс Метрика, Яндекс Директ, VK Реклама, Figma.</textarea>
+
+      <label>Ожидаемый результат к концу стажировки</label>
+      <textarea id="outcome">Самостоятельно готовит контент по брифу и ведёт небольшую кампанию под присмотром.</textarea>
+
+      <button class="btn" id="genBtn" onclick="generate()">Сгенерировать программу</button>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 2: REVIEW -->
+  <section id="screen-review" class="hidden">
+    <div class="card">
+      <h1>Проверка и утверждение</h1>
+      <p class="sub">Это черновик от модели. Отредактируйте текст — стажёр увидит только то,
+        что вы утвердите. Это и есть human-in-the-loop.</p>
+      <div class="banner">Стажёр пока ничего не видит. Программа станет доступна после кнопки «Утвердить».</div>
+      <textarea id="programEdit" class="edit-area"></textarea>
+      <div class="row">
+        <button class="btn" id="approveBtn" onclick="approve()">Утвердить и открыть стажёру</button>
+        <button class="btn ghost" onclick="goto('brief')">← Назад к брифу</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 3: СТАЖЁР -->
+  <section id="screen-intern" class="hidden">
+    <div class="card">
+      <h1>Программа адаптации</h1>
+      <p class="sub">Маршрут по фазам. Отмечайте выполненные задачи — руководитель видит ваш прогресс.</p>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="progress-label" id="progressLabel">Загрузка…</div>
+      </div>
+      <div id="phases"></div>
+    </div>
+
+    <div class="card">
+      <h2>Вопросы по материалам отдела</h2>
+      <p class="sub">Ассистент отвечает только из утверждённых материалов. Если ответа в них нет —
+        честно скажет об этом и направит к руководителю. Никаких выдумок.</p>
+      <div id="chat" class="chat"></div>
+      <div class="ask-row">
+        <input id="qInput" placeholder="Например: где лежит контент-план?" onkeydown="if(event.key==='Enter')ask()">
+        <button class="btn" id="askBtn" onclick="ask()">Спросить</button>
+      </div>
+      <div class="chips">
+        <span class="chip" onclick="quick(this)">Где лежит контент-план?</span>
+        <span class="chip" onclick="quick(this)">Какой дедлайн по черновику?</span>
+        <span class="chip" onclick="quick(this)">Можно ли мне запускать рекламу?</span>
+        <span class="chip" onclick="quick(this)">Какая зарплата у руководителя?</span>
+      </div>
+      <p class="hint">Последний пример специально вне базы — посмотрите, как ассистент отказывается, а не выдумывает.</p>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 4: ЛОГ ПРОБЕЛОВ (для руководителя) -->
+  <section id="screen-gaps" class="hidden">
+    <div class="card">
+      <h1>Лог пробелов базы знаний</h1>
+      <p class="sub">Вопросы стажёра, на которые FAQ не нашёл ответа в материалах отдела.
+        Используйте для улучшения базы знаний и программы.</p>
+      <div id="gaps-list"><p class="sub">Загрузка…</p></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost" onclick="goto('intern')">← Назад</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+
+// ─── навигация ──────────────────────────────────────────────────────────────
+
+function goto(screen){
+  for(const x of ['brief','review','intern','gaps']) $('#screen-'+x).classList.add('hidden');
+  $('#screen-'+screen).classList.remove('hidden');
+  $('#s1').classList.toggle('on', screen==='brief');
+  $('#s2').classList.toggle('on', screen==='review');
+  $('#s3').classList.toggle('on', screen==='intern');
+  $('#s4').classList.toggle('on', screen==='gaps');
+  window.scrollTo(0,0);
+}
+
+async function openGaps(){
+  goto('gaps');
+  await loadGaps();
+}
+
+// ─── инициализация: восстановить утверждённую программу при загрузке ────────
+
+window.addEventListener('load', async () => {
+  try {
+    const r = await fetch('/api/program');
+    const d = await r.json();
+    if(d.program){
+      $('#programEdit').value = d.program;
+      renderProgram(d.program);
+      await restoreProgress();
+      goto('intern');
+    }
+  } catch(e) {}
+  await refreshGapsBadge();
+});
+
+// ─── бриф → генерация ───────────────────────────────────────────────────────
+
+async function generate(){
+  const btn = $('#genBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Генерирую…';
+  try{
+    const r = await fetch('/api/generate',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        role:$('#role').value, level:$('#level').value, goals:$('#goals').value,
+        tools:$('#tools').value, outcome:$('#outcome').value
+      })
+    });
+    if(!r.ok){
+      const err = await r.json().catch(()=>({detail:'Неизвестная ошибка'}));
+      alert('Ошибка: ' + (err.detail || 'проверьте бэкенд и ключи Yandex'));
+      return;
+    }
+    const data = await r.json();
+    $('#programEdit').value = data.program;
+    goto('review');
+  }catch(e){
+    alert('Ошибка генерации. Проверьте, что бэкенд запущен и заданы ключи Yandex.');
+  }finally{
+    btn.disabled = false; btn.textContent = 'Сгенерировать программу';
+  }
+}
+
+// ─── утверждение программы ──────────────────────────────────────────────────
+
+async function approve(){
+  const btn = $('#approveBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Сохраняю…';
+  const text = $('#programEdit').value;
+  try{
+    const r = await fetch('/api/approve',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({program: text})
+    });
+    if(!r.ok){
+      const err = await r.json().catch(()=>({detail:'Ошибка сохранения'}));
+      alert('Ошибка: ' + err.detail); return;
+    }
+    renderProgram(text);
+    // прогресс сброшен на бэкенде при approve, сбрасываем и визуально
+    updateProgressBar(0, 0);
+    goto('intern');
+  }catch(e){
+    alert('Не удалось сохранить программу. Проверьте бэкенд.');
+  }finally{
+    btn.disabled = false; btn.textContent = 'Утвердить и открыть стажёру';
+  }
+}
+
+// ─── рендер программы по фазам ──────────────────────────────────────────────
+
+function renderProgram(text){
+  const phasesEl = $('#phases'); phasesEl.innerHTML='';
+  const phases = text.split(/===\s*ФАЗА.*?===/i).map(s=>s.trim()).filter(Boolean);
+  const titles = [...text.matchAll(/===\s*(ФАЗА.*?)\s*===/gi)].map(m=>m[1]);
+  phases.forEach((body, i)=>{
+    const det = document.createElement('details');
+    det.className='phase'; if(i===0) det.open=true;
+    const sum = document.createElement('summary');
+    sum.textContent = titles[i] || ('Фаза '+(i+1));
+    det.appendChild(sum);
+    const wrap = document.createElement('div'); wrap.className='body';
+    det.appendChild(wrap);
+
+    const blocks = {'Цели':[], 'Материалы':[], 'Задачи':[], 'Критерии успеха':[]};
+    let cur=null;
+    body.split('\n').forEach(line=>{
+      const t=line.trim();
+      const m = t.match(/^(Цели|Материалы|Задачи|Критерии успеха)\s*:/i);
+      if(m){ cur = Object.keys(blocks).find(k=>k.toLowerCase()===m[1].toLowerCase()); return; }
+      const item = t.replace(/^[-•]\s*/,'').trim();
+      if(cur && item) blocks[cur].push(item);
+    });
+
+    for(const [name,items] of Object.entries(blocks)){
+      if(!items.length) continue;
+      const blk=document.createElement('div'); blk.className='blk';
+      blk.innerHTML=`<h4>${name}</h4>`;
+      if(name==='Задачи'){
+        items.forEach(it=>{
+          const div=document.createElement('div'); div.className='task';
+          const cb=document.createElement('input'); cb.type='checkbox';
+          // ключ задачи: текст (уникален в рамках одной программы)
+          cb.dataset.key = it;
+          cb.onchange = () => onTaskChange(cb, div);
+          const sp=document.createElement('span'); sp.textContent=it;
+          div.append(cb,sp); blk.appendChild(div);
+        });
+      }else{
+        const ul=document.createElement('ul');
+        items.forEach(it=>{ const li=document.createElement('li'); li.textContent=it; ul.appendChild(li); });
+        blk.appendChild(ul);
+      }
+      wrap.appendChild(blk);
+    }
+    phasesEl.appendChild(det);
+  });
+}
+
+// ─── прогресс чекбоксов ─────────────────────────────────────────────────────
+
+async function onTaskChange(cb, div){
+  div.classList.toggle('done', cb.checked);
+  recalcProgressBar();
+  try{
+    await fetch('/api/progress',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({task_key: cb.dataset.key, checked: cb.checked})
+    });
+  }catch(e){}
+}
+
+async function restoreProgress(){
+  try{
+    const r = await fetch('/api/progress');
+    const progress = await r.json();
+    document.querySelectorAll('.task input[type=checkbox]').forEach(cb=>{
+      if(cb.dataset.key && progress[cb.dataset.key]){
+        cb.checked = true;
+        cb.closest('.task').classList.add('done');
+      }
+    });
+  }catch(e){}
+  recalcProgressBar();
+}
+
+function recalcProgressBar(){
+  const all = document.querySelectorAll('.task input[type=checkbox]');
+  const done = document.querySelectorAll('.task input[type=checkbox]:checked');
+  updateProgressBar(done.length, all.length);
+}
+
+function updateProgressBar(done, total){
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $('#progressFill').style.width = pct + '%';
+  $('#progressLabel').textContent = total
+    ? `Выполнено ${done} из ${total} задач (${pct}%)`
+    : 'Задачи не найдены';
+}
+
+// ─── FAQ ─────────────────────────────────────────────────────────────────────
+
+function quick(el){ $('#qInput').value = el.textContent; ask(); }
+
+async function ask(){
+  const q = $('#qInput').value.trim(); if(!q) return;
+  const chat = $('#chat');
+  const qd = document.createElement('div'); qd.className='msg q'; qd.textContent=q; chat.appendChild(qd);
+  $('#qInput').value='';
+  const btn=$('#askBtn'); btn.disabled=true;
+  const ad = document.createElement('div'); ad.className='msg a';
+  ad.innerHTML='<span class="spin" style="border-color:#0002;border-top-color:#0006"></span>Ищу в материалах…';
+  chat.appendChild(ad); ad.scrollIntoView({behavior:'smooth',block:'nearest'});
+  try{
+    const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const d = await r.json();
+    ad.classList.toggle('refused', !d.grounded);
+    let html = d.answer.replace(/</g,'&lt;');
+    if(d.grounded && d.sources.length){
+      html += '<div class="src">Источник: ' + d.sources.map(s=>`<b>${s.title}</b>`).join('') + '</div>';
+    }
+    html += `<div class="score">близость: ${d.max_score} · порог отсечения применён на бэкенде</div>`;
+    ad.innerHTML = html;
+    // если отказ — обновим счётчик пробелов в шапке
+    if(!d.grounded) await refreshGapsBadge();
+  }catch(e){
+    ad.classList.add('refused'); ad.textContent='Ошибка. Проверьте бэкенд и ключи Yandex.';
+  }finally{
+    btn.disabled=false; ad.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+}
+
+// ─── лог пробелов ────────────────────────────────────────────────────────────
+
+async function loadGaps(){
+  const el = $('#gaps-list');
+  try{
+    const r = await fetch('/api/gaps');
+    const gaps = await r.json();
+    if(!gaps.length){
+      el.innerHTML = '<p class="sub">Пока пробелов нет — на все вопросы нашёлся ответ в базе.</p>';
+      return;
+    }
+    // показываем от новых к старым
+    el.innerHTML = [...gaps].reverse().map(g=>`
+      <div class="gap-item">
+        <span class="gap-q">${g.question.replace(/</g,'&lt;')}</span>
+        <span class="gap-meta">${new Date(g.ts).toLocaleString('ru')} · близость: ${g.score}</span>
+      </div>`).join('');
+  }catch(e){
+    el.innerHTML = '<p class="sub">Не удалось загрузить лог. Проверьте бэкенд.</p>';
+  }
+}
+
+async function refreshGapsBadge(){
+  try{
+    const r = await fetch('/api/gaps');
+    const gaps = await r.json();
+    const badge = $('#gapsBadge');
+    if(gaps.length){
+      badge.textContent = gaps.length;
+      badge.classList.remove('hidden');
+    }else{
+      badge.classList.add('hidden');
+    }
+  }catch(e){}
+}
+</script>
+</body>
+</html>

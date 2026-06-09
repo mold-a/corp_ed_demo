@@ -1,0 +1,16 @@
+# Описание сервиса для Render (https://render.com).
+# Render прочитает этот файл и сам соберёт/запустит приложение.
+# Ключи Yandex сюда НЕ вписываются — они задаются в настройках Render
+# (Environment), чтобы не попасть в публичный репозиторий.
+services:
+  - type: web
+    name: intern-onboarding-premvp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run.py
+    envVars:
+      - key: YC_API_KEY
+        sync: false   # значение вводится вручную в дашборде Render
+      - key: YC_FOLDER_ID
+        sync: false   # значение вводится вручную в дашборде Render
